@@ -58,7 +58,6 @@ pdflatex artigo.tex
 | `codigos/figuras.py` | gera as figuras do artigo |
 | `codigos/resultados/` | CSVs, `parametros.json` (semente, limiar estimado) e figuras |
 | `artigo/` | `artigo.tex` e `artigo.pdf` |
-| `PROMPTS.md` | prompts de IA usados, transcritos sem edição |
 
 ## Referências principais
 
