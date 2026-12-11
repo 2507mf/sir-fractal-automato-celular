@@ -1,0 +1,130 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{booktabs}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\refname}{Referências}
+\renewcommand{\abstractname}{Resumo}
+\titleformat{\section}{\large\bfseries\sffamily}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{}{0pt}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parskip}{2pt}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+\fancyhead[R]{\footnotesize\sffamily\color{gray} Fundamentos de Autômatos Celulares \& Epidemiologia --- BSI-UFRPE 2026.2}
+\newcommand{\repo}{\url{https://github.com/2507mf/sir-fractal-automato-celular}}
+
+\begin{document}
+
+\noindent{\LARGE\bfseries\sffamily A forma fractal de uma epidemia perto do limiar: um autômato celular SIR e a dimensão de similaridade da área atingida\par}
+\vspace{6pt}
+\noindent{\large Maria Fernanda Alves de Albuquerque}\\
+{\small Bacharelado em Sistemas de Informação, Universidade Federal Rural de Pernambuco (UFRPE), Recife, Brasil}\\
+{\small Código, dados e prompts de IA: \repo}
+
+\vspace{6pt}
+\noindent\rule{\textwidth}{0.4pt}
+\begin{abstract}
+\noindent
+O modelo SIR de equações diferenciais supõe que todos encontram todos. Em populações espalhadas no espaço, como lavouras, rebanhos ou bairros, cada indivíduo só contagia quem está perto. Este trabalho implementa um autômato celular SIR estocástico em grade bidimensional, com vizinhança de Moore, e usa a dimensão de similaridade (dimensão fractal) para descrever a forma da área que a epidemia atinge. Três resultados aparecem. Primeiro, o limiar epidêmico do autômato fica em $T_c \approx 0{,}25$, o dobro do previsto pelo SIR de campo médio ($R_0 = 8T = 1$, ou seja, $T = 0{,}125$). Em $T = 0{,}20$ o campo médio prevê 64\% da população atingida e o autômato, 0,07\%. Segundo, o tamanho final depende só da transmissibilidade por contato $T$ e não do período infeccioso: as curvas para $\tau = 1, 2$ e 4 se sobrepõem. Terceiro, no limiar a mancha da epidemia é fractal, com dimensão $D = 1{,}87 \pm 0{,}04$ (massa-raio) e $1{,}85 \pm 0{,}01$ (contagem de caixas), próxima do valor teórico $91/48 \approx 1{,}896$ da percolação. Logo acima do limiar, $D$ volta a 2. A dimensão fractal funciona, assim, como uma assinatura geométrica da proximidade do limiar. O código é aberto e cada figura sai de um único comando.
+\end{abstract}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+\section{Introdução}
+O modelo SIR de Kermack e McKendrick\cite{kermack1927}, base do capítulo 1 de Keeling e Rohani\cite{keeling2008}, divide a população em suscetíveis ($S$), infectados ($I$) e recuperados ($R$). Ele prevê que uma epidemia só cresce se o número básico de reprodução $R_0$ for maior que 1, e que a fração final atingida $r_\infty$ satisfaz $r_\infty = 1 - e^{-R_0 r_\infty}$. Essas previsões supõem mistura homogênea: qualquer infectado pode contagiar qualquer suscetível. Para doenças que passam de planta a planta, de fazenda a fazenda ou de vizinho a vizinho, essa hipótese é falsa, e o próprio livro discute por que a estrutura espacial muda a dinâmica\cite{keeling2008}.
+
+Autômatos celulares são a forma mais simples de pôr o espaço no modelo: cada célula de uma grade é um indivíduo, e uma regra local decide seu próximo estado a partir dos vizinhos\cite{wolfram1983,schiff2008}. A aula de Princeton sobre autômatos celulares\cite{princeton2002} mostra esse esquema com código e mostra como o custo cai quando só se examina uma janela local ao redor de cada célula. O livro de Schiff\cite{schiff2008} começa, no capítulo 1, pela noção de dimensão: um objeto feito de $N$ cópias de si mesmo reduzidas pelo fator $r$ tem dimensão de similaridade $D = \log N / \log(1/r)$. O triângulo de Sierpinski, que a Regra 90 desenha, tem $D = \log 3/\log 2 \approx 1{,}585$.
+
+Este trabalho junta as duas ideias. A pergunta é: \emph{qual é a forma da área atingida por uma epidemia espacial, e o que essa forma diz sobre o quão perto a doença está do limiar?} Da física estatística, sabe-se que o SIR em rede é equivalente à percolação\cite{grassberger1983,mollison1977} e que o aglomerado crítico de percolação em duas dimensões é fractal, com $D = 91/48$\cite{stauffer1994}. O código serve de laboratório para ver isso acontecer passo a passo, medir $D$ com os estimadores do capítulo 1 de Schiff, validar esses estimadores no Sierpinski da Regra 90 e comparar tudo com o SIR de equações do capítulo 1 de Keeling e Rohani. A relevância é dupla. Para a epidemiologia, ele mostra quanto o campo médio erra quando o contato é local. Para os autômatos celulares, mostra que uma regra local simples gera um fractal sem que ninguém o desenhe, e só num valor específico do parâmetro.
+
+\section{Resultados}
+\subsection{O espaço dobra o limiar epidêmico}
+A Figura~\ref{fig:padroes} mostra a área atingida em quatro valores da transmissibilidade $T$, que é a chance de um infectado contagiar um vizinho suscetível durante todo o seu período infeccioso. Abaixo do limiar a epidemia morre como uma mancha isolada. No limiar ela forma uma rede rendada, cheia de buracos de todos os tamanhos. Acima, ela cobre a grade e só deixa poros pequenos.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../codigos/resultados/figuras/F1_padroes.png}
+\caption{\textbf{Área atingida por uma epidemia que começa com um caso no centro de uma grade $512 \times 512$}, com $\tau = 1$. A cor indica quando cada célula foi infectada (claro: cedo; escuro: tarde) e o branco são células que escaparam. Em cada painel aparece o maior surto entre 40 sementes aleatórias. $D$ é a dimensão por contagem de caixas.}
+\label{fig:padroes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../codigos/resultados/figuras/F2_limiar_e_curvas.png}
+\caption{\textbf{Limiar e dinâmica.} (a) Fração final atingida contra $T$ (grade $256\times256$, 150 réplicas por ponto), para três períodos infecciosos, comparada com o SIR de campo médio com $R_0 = 8T$. As linhas pontilhadas marcam $R_0 = 1$ do campo médio ($T = 0{,}125$) e o limiar de percolação $T_c$. (b) Probabilidade de uma epidemia que entra pela borda esquerda chegar à borda direita (400 réplicas por ponto). As curvas de tamanhos diferentes se cruzam perto de $T_c$. (c) Fração infectada ao longo do tempo no autômato (média de 20 surtos, $512\times512$) e na EDO do SIR com o mesmo $R_0$, em escala logarítmica.}
+\label{fig:limiar}
+\end{figure}
+
+A Figura~\ref{fig:limiar}a compara o tamanho final do surto com o SIR de campo médio. Se cada infectado tivesse os 8 vizinhos sempre suscetíveis, seria $R_0 = 8T$, e o limiar ficaria em $T = 1/8 = 0{,}125$. O autômato só tem surtos grandes a partir de $T \approx 0{,}25$. Entre os dois limiares o erro do campo médio é enorme: em $T = 0{,}20$ ele prevê 64\% da população atingida, e o autômato atinge em média 0,07\%. O motivo é a depleção local: um infectado no meio de uma mancha tem vizinhos que já adoeceram ou se recuperaram, então seu $R_0$ efetivo é menor que $8T$.
+
+O limiar medido pela travessia (Fig.~\ref{fig:limiar}b) confirma esse valor. As curvas para $L = 64, 128$ e 256 se cruzam em $T = 0{,}2515$, 0,47\% acima do valor de referência $T_c = 0{,}25037$ da percolação de ligações nessa rede\cite{feng2008}. A diferença é compatível com efeito de tamanho finito.
+
+As curvas para $\tau = 1$, 2 e 4 passos de período infeccioso se sobrepõem (Fig.~\ref{fig:limiar}a). Em $T = 0{,}25$ elas dão 17,7\%, 17,6\% e 18,2\%; em $T = 0{,}275$, 68,6\%, 68,0\% e 69,6\%. O que decide o tamanho final é a probabilidade total de transmissão por par de vizinhos, $T = 1 - (1-p)^\tau$, e não como ela se divide entre contágio por passo e duração da doença. Essa é exatamente a equivalência com a percolação de ligações\cite{grassberger1983}.
+
+\subsection{A epidemia espacial cresce devagar e tem pico baixo}
+A Figura~\ref{fig:limiar}c mostra a diferença na dinâmica, com $T = 0{,}5$ ($R_0 = 4$ no campo médio) e $\tau = 4$. A EDO cresce de forma exponencial, chega ao pico no passo 18, com 40\% da população infectada ao mesmo tempo, e logo acaba. No autômato a infecção avança como uma frente circular: o número de infectados cresce com o perímetro da mancha, ou seja, de forma linear no tempo. O pico é de 1,6\% no passo 389, cerca de 26 vezes menor e 22 vezes mais tarde. Quase todos são atingidos nos dois casos, mas a pressão sobre o sistema de saúde é completamente diferente.
+
+\subsection{No limiar, a área atingida é fractal}
+A Figura~\ref{fig:dimensao}a valida o estimador de contagem de caixas no triângulo de Sierpinski gerado pela Regra 90 da aula de Princeton. O ajuste dá $D = 1{,}585$, igual a $\log 3 / \log 2$ até a terceira casa. Na mesma escala, a epidemia em $T = 0{,}5$ segue a inclinação $-2$ de uma área cheia, enquanto a epidemia no limiar fica entre as duas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../codigos/resultados/figuras/F3_dimensao.png}
+\caption{\textbf{Dimensão fractal da área atingida.} (a) Contagem de caixas: número de caixas de lado $s$ que contêm alguma célula atingida. A Regra 90 (Sierpinski) valida o estimador. As curvas da epidemia são médias de 30 surtos grandes em grade $1024 \times 1024$. (b) Dimensão estimada contra $T$ pelos dois métodos, com intervalo de confiança de 95\%. A linha pontilhada horizontal é a dimensão do aglomerado crítico de percolação, $91/48$, e a tracejada é $D = 2$.}
+\label{fig:dimensao}
+\end{figure}
+
+A Figura~\ref{fig:dimensao}b mostra $D$ em função de $T$, medido em 30 surtos grandes (que alcançam raio $\ge L/4$) numa grade $1024 \times 1024$. No limiar, a massa-raio dá $D = 1{,}874 \pm 0{,}045$, intervalo que contém o valor teórico 1,896, e a contagem de caixas dá $1{,}846 \pm 0{,}010$, 2,6\% abaixo. Basta subir para $T = 0{,}26$ para a massa-raio dar $2{,}000$ e a contagem de caixas $1{,}966$. A partir de $T = 0{,}30$ os dois estimadores dão $D \ge 1{,}998$. A transição geométrica é tão abrupta quanto a epidêmica: a mancha só é fractal na vizinhança estreita do limiar. Abaixo dele ($T = 0{,}24$), os surtos que alcançam $L/4$ são raros (30 em 3\,563 tentativas) e alongados, e os dois estimadores discordam (1,67 contra 1,47). Ali $D$ não é bem definida, porque os aglomerados são finitos e menores que a faixa de escalas do ajuste.
+
+\section{Discussão}
+O código mostra, com uma regra local de três linhas, dois fatos que o SIR de equações não captura. O primeiro é quantitativo: quando o contato é só com os vizinhos, uma doença precisa de transmissibilidade duas vezes maior para virar epidemia, e entre os dois limiares o campo médio superestima o surto em ordens de grandeza. Isso importa para doenças de plantas e animais, cuja transmissão é muito local, e é o motivo pelo qual Keeling e Rohani tratam a estrutura espacial como parte central da modelagem\cite{keeling2008}. O segundo é geométrico: perto do limiar a epidemia deixa uma pegada fractal, com $D$ próxima de $91/48$, e longe dele uma área cheia. A dimensão de similaridade do capítulo 1 de Schiff\cite{schiff2008} vira, assim, uma ferramenta epidemiológica. Ela distingue a epidemia que mal se sustenta, com mancha rendada, buracos em todas as escalas e muitos suscetíveis cercados, da epidemia folgada acima do limiar.
+
+Uma aplicação possível, que este trabalho não testa com dados reais, é ler a forma de um mapa de casos. Se a área atingida por um surto tem dimensão bem abaixo de 2, a transmissão está perto do limiar, e uma redução modesta de $T$ (por isolamento, barreira ou vacinação) pode bastar para interromper a propagação. Se a área é compacta, a mesma redução não muda o desfecho.
+
+As limitações são as de um modelo mínimo. A grade é regular, todos os indivíduos são iguais, não há nascimentos, mortes ou perda de imunidade (os temas do capítulo 2 de Keeling e Rohani) e não há contatos de longa distância, que reduziriam o limiar em direção ao campo médio. O modelo não foi calibrado com dados de nenhuma doença. As estimativas de $D$ sofrem efeito de tamanho finito: a contagem de caixas fica abaixo do valor teórico porque a faixa de escalas de uma grade de 1\,024 células é curta.
+
+\section{Métodos}
+\textbf{Autômato.} Grade $L\times L$ com bordas abertas; cada célula está em $S$, $I$ ou $R$. A atualização é síncrona. Uma célula $S$ com $k$ vizinhos infectados entre os 8 da vizinhança de Moore passa a $I$ com probabilidade $1-(1-p)^k$, o que equivale a cada vizinho infectado tentar o contágio de forma independente com probabilidade $p$. Uma célula $I$ permanece infecciosa por exatamente $\tau$ passos e depois vai para $R$, onde fica para sempre. A transmissibilidade por par é $T = 1-(1-p)^\tau$; com $\tau=1$ o processo é a percolação de ligações na rede quadrada com vizinhos de primeira e segunda ordem\cite{grassberger1983}, cujo limiar é $T_c \approx 0{,}25037$\cite{feng2008}. Para não varrer as $L^2$ células a cada passo, o código visita só as células infectadas e seus vizinhos. O resultado é o mesmo de uma varredura completa, mas o custo cai de $O(L^2)$ para $O(|I|)$ por passo, a mesma ideia da janela local da aula de Princeton\cite{princeton2002}.
+
+\textbf{Campo médio.} A EDO $\dot S = -\beta SI/N$, $\dot I = \beta SI/N - \gamma I$, com $\gamma = 1/\tau$ e $R_0 = \beta/\gamma = 8T$, é integrada por Runge--Kutta de 4ª ordem. O tamanho final vem da iteração de $r = 1 - e^{-R_0 r}$\cite{keeling2008}.
+
+\textbf{Limiar por travessia.} A coluna esquerda inteira começa infectada, e mede-se a fração de réplicas em que alguma célula da coluna direita é atingida. Para $L = 64, 128, 256$ e $T$ de 0,220 a 0,280 em passos de 0,005, com 400 réplicas, o ponto de cruzamento entre as curvas de $L$ sucessivos é obtido por interpolação linear.
+
+\textbf{Dimensão.} Na contagem de caixas, a grade é coberta por caixas de lado $s = 2, 4, \dots, L/16$, e $D$ é menos a inclinação de $\log N(s)$ contra $\log s$. No método de massa-raio, $M(r)$ é o número de células atingidas a até $r$ do caso índice, e $D$ é a inclinação de $\log M$ contra $\log r$ para $8 \le r \le L/4$. Os dois métodos são formas práticas da dimensão de similaridade e da dimensão de Kolmogorov discutidas por Schiff\cite{schiff2008,mandelbrot1982}. Só entram surtos que alcançam raio $L/4$.
+
+\textbf{Verificações e reprodutibilidade.} O script \texttt{verificacoes.py} executa 15 testes exatos ou estatísticos. Ele confere a regra $1-(1-p)^k$ dentro do próprio simulador para $k = 2$ e 3 e o número médio de novos casos no primeiro passo ($8p$). Também verifica que $p=0$ e $p=1$ dão os resultados triviais, que a EDO conserva $N$ e reproduz $r_\infty = 0{,}797$ para $R_0 = 2$, e que o estimador de dimensão dá 1,585 no Sierpinski, 2 no quadrado e 1 na reta. Todos os experimentos usam a semente 20261211; a versão completa roda em cerca de 4,5 minutos num computador comum, com Python, NumPy e Matplotlib.
+
+\section*{Disponibilidade de código, dados e prompts de IA}
+O código-fonte, os resultados em CSV, as figuras, este artigo em \LaTeX{} e o registro completo dos prompts de IA usados (arquivo \texttt{PROMPTS.md}) estão em \repo. O projeto foi feito com apoio do assistente Claude (Anthropic) para implementação, experimentos e redação. Os prompts estão transcritos sem edição, e todos os números do texto saem dos arquivos em \texttt{codigos/resultados/}. Este trabalho é a entrega única das disciplinas Fundamentos de Autômatos Celulares e Epidemiologia: os modelos SIR são os dos capítulos 1 e 2 de Keeling e Rohani, e a dimensão de similaridade é a do capítulo 1 de Schiff.
+
+{\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{kermack1927} Kermack, W.~O. \& McKendrick, A.~G. A contribution to the mathematical theory of epidemics. \emph{Proc. R. Soc. Lond. A} \textbf{115}, 700--721 (1927).
+\bibitem{keeling2008} Keeling, M.~J. \& Rohani, P. \emph{Modeling Infectious Diseases in Humans and Animals}, caps. 1--2 (Princeton University Press, 2008).
+\bibitem{wolfram1983} Wolfram, S. Statistical mechanics of cellular automata. \emph{Rev. Mod. Phys.} \textbf{55}, 601--644 (1983).
+\bibitem{schiff2008} Schiff, J.~L. \emph{Cellular Automata: A Discrete View of the World}, cap. 1 (Wiley, 2008).
+\bibitem{princeton2002} Princeton University. COS 126, Lecture P4: Cellular Automata (2002). \url{https://www.cs.princeton.edu/courses/archive/fall02/cs126/lectures/P4-4up.pdf}
+\bibitem{grassberger1983} Grassberger, P. On the critical behavior of the general epidemic process and dynamical percolation. \emph{Math. Biosci.} \textbf{63}, 157--172 (1983).
+\bibitem{mollison1977} Mollison, D. Spatial contact models for ecological and epidemic spread. \emph{J. R. Stat. Soc. B} \textbf{39}, 283--326 (1977).
+\bibitem{stauffer1994} Stauffer, D. \& Aharony, A. \emph{Introduction to Percolation Theory}, 2ª ed. (Taylor \& Francis, 1994).
+\bibitem{feng2008} Feng, X., Deng, Y. \& Blöte, H.~W.~J. Percolation transitions in two dimensions. \emph{Phys. Rev. E} \textbf{78}, 031136 (2008).
+\bibitem{mandelbrot1982} Mandelbrot, B.~B. \emph{The Fractal Geometry of Nature} (W.~H. Freeman, 1982).
+\end{thebibliography}
+}
+\end{document}

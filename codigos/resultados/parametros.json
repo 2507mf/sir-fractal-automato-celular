@@ -1,0 +1,23 @@
+{
+  "semente": 20261211,
+  "rapido": false,
+  "T_c_literatura": 0.25036834,
+  "T_c_cruzamentos": [
+    0.2515131578947368,
+    0.25157407407407406
+  ],
+  "T_c_estimado": 0.25154361598440544,
+  "e4": {
+    "T": 0.5,
+    "tau": 4,
+    "p": 0.1591035847462855,
+    "L": 512,
+    "replicas": 20,
+    "pico_automato": 0.01565074920654297,
+    "t_pico_automato": 389,
+    "pico_edo": 0.4016062406466044,
+    "t_pico_edo": 18,
+    "duracao_automato": 572
+  },
+  "tempo_s": 267.0648424625397
+}
